@@ -56,7 +56,7 @@ final class ShieldOrchestrator {
         let snapshot = makeSnapshot(
             reason: reason,
             purpose: pact?.purpose,
-            remainingText: pact.map { Self.remainingText(for: $0, now: clock.now) },
+            remainingText: pact.flatMap { Self.remainingText(for: $0, now: clock.now) },
             isActive: true,
             now: clock.now
         )

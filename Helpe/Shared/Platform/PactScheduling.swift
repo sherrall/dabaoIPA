@@ -84,7 +84,7 @@ final class DeviceActivityPactScheduler: PactScheduling {
         let calendar = clock.calendar
 
         // 重排前先清掉旧窗，避免上一个 Pact 的窗残留 / 同一 Pact 重复注册
-        cancelEnd(pactID: pact.id)
+        try cancelEnd(pactID: pact.id)
 
         let usageEvents = makeUsageEvents(pact: pact)
 
@@ -140,7 +140,7 @@ final class DeviceActivityPactScheduler: PactScheduling {
         let calendar = clock.calendar
         let now = clock.now
 
-        stopHeartbeat(pactID: pactID)
+        try stopHeartbeat(pactID: pactID)
 
         var successCount = 0
         for slot in 0..<Self.heartbeatSlotCount {

@@ -42,14 +42,14 @@ final class HelpeShieldActionDelegate: ShieldActionDelegate {
     // MARK: - ShieldActionDelegate
 
     override func handle(action: ShieldAction,
-                         for application: Application,
+                         for application: ApplicationToken,
                          completionHandler: @escaping (ShieldActionResponse) -> Void) {
         respond(completionHandler) {
             switch action {
             case .primaryButtonPressed:
                 // 意图进信箱（10 分钟有效）。写失败可接受：用户进 App 后仍可手动立约；
                 // 回调超时不可接受：系统会杀进程，用户看到「点了没反应」。
-                self.mailbox.post(tokenData: Self.encodedToken(application.token), at: self.clock.now)
+                self.mailbox.post(tokenData: Self.encodedToken(application), at: self.clock.now)
                 return .close
             case .secondaryButtonPressed:
                 // 记拒绝事件：不进账本、不扣额度，只进 events 审计流。
@@ -63,7 +63,7 @@ final class HelpeShieldActionDelegate: ShieldActionDelegate {
     }
 
     override func handle(action: ShieldAction,
-                         for webDomain: WebDomain,
+                         for webDomain: WebDomainToken,
                          completionHandler: @escaping (ShieldActionResponse) -> Void) {
         respond(completionHandler) {
             switch action {

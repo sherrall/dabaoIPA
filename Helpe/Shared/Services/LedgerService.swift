@@ -131,7 +131,7 @@ final class LedgerService: LedgerServiceProtocol {
         let stepDelta = EarnConversionService.delta(
             source: .step,
             raw: Double(max(0, steps)),
-            rule: settingsValue.rule(for: .step),
+            rule: settingsValue.rule(for: EarnSource.step),
             alreadyEarned: index.earned(onLogicalDay: day, reason: .step),
             dateKey: day
         )
@@ -150,7 +150,7 @@ final class LedgerService: LedgerServiceProtocol {
         let exerciseDelta = EarnConversionService.delta(
             source: .exercise,
             raw: max(0, exercise),
-            rule: settingsValue.rule(for: .exercise),
+            rule: settingsValue.rule(for: EarnSource.exercise),
             alreadyEarned: index.earned(onLogicalDay: day, reason: .exercise),
             dateKey: day
         )
@@ -169,7 +169,7 @@ final class LedgerService: LedgerServiceProtocol {
         let mindfulDelta = EarnConversionService.delta(
             source: .mindful,
             raw: max(0, mindful),
-            rule: settingsValue.rule(for: .mindful),
+            rule: settingsValue.rule(for: EarnSource.mindful),
             alreadyEarned: index.earned(onLogicalDay: day, reason: .mindful),
             dateKey: day
         )
@@ -202,7 +202,7 @@ final class LedgerService: LedgerServiceProtocol {
         let now = clock.now
         let day = clock.dateKey(for: now)
         let settingsValue = settings.load()
-        let rule = settingsValue.rule(for: .study)
+        let rule = settingsValue.rule(for: EarnSource.study)
 
         guard sessionMinutes > 0 else { return 0 }
 
