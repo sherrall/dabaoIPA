@@ -1,13 +1,6 @@
 # Helpe
 
-Helpe is an original, independent iOS app for adding a short intentional pause before opening a chosen app. It is not a clone of any existing app and contains no copied code, assets, branding, entitlements, or product IDs.
-
-## Features
-
-- Local app shortcut list
-- Breathing pause flow
-- Intention input
-- Attempt history stored on device
+A minimal SwiftUI placeholder app used by the IPA packaging pipeline. Replace the files in `Sources/` with your own app code to package your app instead.
 
 ## Build Locally
 

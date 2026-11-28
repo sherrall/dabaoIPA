@@ -2,35 +2,27 @@ import SwiftUI
 
 @main
 struct HelpeApp: App {
-    @StateObject private var store = PauseStore()
-
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environmentObject(store)
+            ContentView()
         }
     }
 }
 
-struct RootView: View {
-    @EnvironmentObject private var store: PauseStore
-
+struct ContentView: View {
     var body: some View {
-        TabView {
-            HomeView()
-                .tabItem {
-                    Label("Pause", systemImage: "wind")
-                }
+        VStack(spacing: 16) {
+            Image(systemName: "shippingbox")
+                .font(.system(size: 48, weight: .light))
+                .foregroundStyle(.tint)
 
-            TargetsView()
-                .tabItem {
-                    Label("Targets", systemImage: "square.grid.2x2")
-                }
+            Text("Helpe")
+                .font(.title2.weight(.semibold))
 
-            HistoryView()
-                .tabItem {
-                    Label("History", systemImage: "chart.bar")
-                }
+            Text("Placeholder app for IPA packaging.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
         }
+        .padding()
     }
 }
