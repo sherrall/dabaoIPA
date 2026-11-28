@@ -143,11 +143,25 @@ final class HealthKitService: HealthDataProviding, HealthAuthorizationProbing {
     /// 15 秒足够挡住连点，又短到用户走一圈回来再点就能看到新数字。
     private static let cacheTTL: TimeInterval = 15
 
+    /// 全局唯一的 HKHealthStore。
+    ///
+    /// v1.0.2 修复：之前每次授权/查询都 `HKHealthStore()` 造一个临时实例。
+    /// Apple 文档明确要求复用单个 store——临时实例在 async 调用期间被释放时，
+    /// 挂在它上面的授权面板/未完成查询会被静默取消，外在表现恰好就是
+    /// 「授权面板闪都不闪、状态永远停在没问过」。
+    private static let shared = HKHealthStore()
+
     private let clock: ClockProviding
     private let readTypes: Set<HKObjectType>
 
     private let cacheLock = NSLock()
     private var cachedSummary: DailyActivitySummary?
+
+    /// 最近一次授权失败的短描述（nil = 没有失败记录）。
+    /// v1.0.2：之前错误被 `try?` 全吞，用户看到的是一句泛泛的"没能完成"，
+    /// 没法判断是缺 entitlement、被拒绝还是环境不支持——现在把真实原因透给授权页。
+    private let authErrorLock = NSLock()
+    private var lastAuthorizationError: String?
 
     init(clock: ClockProviding) {
         self.clock = clock
@@ -225,11 +239,54 @@ final class HealthKitService: HealthDataProviding, HealthAuthorizationProbing {
     }
 
     func requestHealthAuthorization() async {
-        guard HKHealthStore.isHealthDataAvailable(), !readTypes.isEmpty else { return }
-        // 刻意吞掉错误：授权被拒不该变成一句"功能坏了"（架构 §7：
-        // HealthKit 拒绝 → 功能减弱，记账/立约/拦截照常）
-        _ = try? await Self.requestReadAuthorization(readTypes)
+        guard HKHealthStore.isHealthDataAvailable(), !readTypes.isEmpty else {
+            setAuthorizationError(nil)
+            return
+        }
+        do {
+            try await Self.requestReadAuthorization(readTypes)
+            setAuthorizationError(nil)
+        } catch {
+            // 依然不让授权失败冒泡成异常（架构 §7），但要把**真实原因**记下来——
+            // 伪签名环境下最常见的失败是 missingEntitlement，这个必须让用户看到。
+            setAuthorizationError(Self.describeAuthorizationError(error))
+        }
         invalidateCache()
+    }
+
+    // MARK: HealthAuthorizationProbing · 错误透出
+
+    var lastAuthorizationErrorText: String? {
+        authErrorLock.lock()
+        defer { authErrorLock.unlock() }
+        return lastAuthorizationError
+    }
+
+    private func setAuthorizationError(_ text: String?) {
+        authErrorLock.lock()
+        lastAuthorizationError = text
+        authErrorLock.unlock()
+    }
+
+    /// HKError → 一句人话 + 保留错误码（诊断伪签名环境问题必需）。
+    private static func describeAuthorizationError(_ error: Error) -> String {
+        let nsError = error as NSError
+        guard nsError.domain == HKError.errorDomain,
+              let code = HKError.Code(rawValue: nsError.code) else {
+            return "系统错误（\(nsError.domain) \(nsError.code)）"
+        }
+        switch code {
+        case .missingEntitlement:
+            return "缺少 HealthKit 权限声明（missingEntitlement）——当前安装方式不支持"
+        case .authorizationDenied:
+            return "授权被拒绝（authorizationDenied）"
+        case .healthDataUnavailable:
+            return "健康数据在此设备不可用"
+        case .healthDataNoLongerAvailable:
+            return "健康数据已不再可用"
+        default:
+            return "健康框架错误（code \(nsError.code)）"
+        }
     }
 
     // MARK: 聚合（唯一读入口，带 15 s 缓存）
@@ -327,7 +384,7 @@ final class HealthKitService: HealthDataProviding, HealthAuthorizationProbing {
         end: Date
     ) async throws -> Double? {
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [.strictStartDate])
-        let store = HKHealthStore()
+        let store = shared
 
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Double?, Error>) in
             let query = HKSampleQuery(
@@ -355,7 +412,7 @@ final class HealthKitService: HealthDataProviding, HealthAuthorizationProbing {
         end: Date
     ) async throws -> Double? {
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [.strictStartDate])
-        let store = HKHealthStore()
+        let store = shared
 
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Double?, Error>) in
             let query = HKStatisticsQuery(
@@ -383,7 +440,7 @@ final class HealthKitService: HealthDataProviding, HealthAuthorizationProbing {
     private static func requestReadAuthorization(_ readTypes: Set<HKObjectType>) async throws {
         guard !readTypes.isEmpty else { return }
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            HKHealthStore().requestAuthorization(toShare: [], read: readTypes) { success, error in
+            shared.requestAuthorization(toShare: [], read: readTypes) { success, error in
                 if let error = error {
                     continuation.resume(throwing: error)
                     return
@@ -400,7 +457,7 @@ final class HealthKitService: HealthDataProviding, HealthAuthorizationProbing {
     private static func requestStatus(_ readTypes: Set<HKObjectType>) async -> HKAuthorizationRequestStatus {
         guard !readTypes.isEmpty else { return .shouldRequest }
         return await withCheckedContinuation { (continuation: CheckedContinuation<HKAuthorizationRequestStatus, Never>) in
-            HKHealthStore().getRequestStatusForAuthorization(toShare: [], read: readTypes) { status, _ in
+            shared.getRequestStatusForAuthorization(toShare: [], read: readTypes) { status, _ in
                 // error 一律当 `.unknown`：拿不到状态时不给用户看"已拒绝"
                 continuation.resume(returning: status)
             }

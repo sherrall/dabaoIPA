@@ -53,7 +53,15 @@ struct FamilyActivityPickerSheet: View {
                         onComplete(draft)
                         dismiss()
                     }
-                    .disabled(draft.applicationTokens.isEmpty)
+                    // 空选择（三类 token 全空）才会清空屏蔽范围，才是破坏性操作。
+                    // ⚠️ 不能只看 applicationTokens：用户可能只勾了整个应用种类
+                    //    （categoryTokens）——那也是合法的管辖范围（v1.0.2 修复：
+                    //    之前只选种类时「完成」置灰，选择永远存不了，「继续」跟着死）。
+                    .disabled(
+                        draft.applicationTokens.isEmpty &&
+                        draft.categoryTokens.isEmpty &&
+                        draft.webDomainTokens.isEmpty
+                    )
                 }
             }
         }

@@ -91,6 +91,10 @@ final class AppContainer: ObservableObject {
             Log.app.error("写引导完成标记失败：\(String(describing: error), privacy: .public)")
         }
         isOnboardingCompleted = true
+        // v1.0.2 修复：引导完成**立即**跑一次 bootstrap——用户刚选好的目标应用
+        // 马上就要挂上 noPact 门。之前不调用的话，门要等下一次冷启动才挂上，
+        // 表现为「引导一结束，打开被选中的 App 毫无反应」。
+        bootstrap()
     }
 
     // MARK: 深链接

@@ -79,6 +79,15 @@ protocol HealthAuthorizationProbing: AnyObject {
     /// 为什么放在这里而不是让 `AuthorizationService` 也依赖 `HealthDataProviding`：
     /// 那个协议的语义是"取数据"，它没有"请把面板弹出来"这件事。
     func requestHealthAuthorization() async
+    /// 最近一次授权失败的短描述（nil = 没有失败记录）。
+    /// v1.0.2：伪签名环境下 HealthKit 可能因缺 entitlement 而失败，
+    /// 用户必须能看到真实原因，而不是一句泛泛的"没能完成"。
+    var lastAuthorizationErrorText: String? { get }
+}
+
+extension HealthAuthorizationProbing {
+    /// 默认实现：没有错误记录（测试替身不必逐个补齐）。
+    var lastAuthorizationErrorText: String? { nil }
 }
 
 // MARK: - 实现
@@ -185,13 +194,15 @@ final class AuthorizationService: AuthorizationServicing {
             recordNote(for: AuthorizationRowID.health, "这台设备上健康数据不可用。")
             return
         }
-        // 真正的弹窗在 `HealthKitService` 里（它持有 HKHealthStore）。
-        // 它自己吞掉错误：拒绝不是一个需要向上冒泡的事件。
+        // 真正的弹窗在 `HealthKitService` 里（它持有全局唯一的 HKHealthStore）。
+        // 它自己不抛错，但会把失败原因写到 lastAuthorizationErrorText。
         await health.requestHealthAuthorization()
         // 请求后以状态为准：弹窗没弹出来（伪签名环境 HealthKit entitlement
-        // 可能不生效）也要给用户一句真话，而不是让行永远停在「稍后」。
+        // 可能不生效）也要给用户一句**带真实原因**的话，而不是让行永远停在「稍后」。
         if await health.healthAuthorizationDisplayState() == .granted {
             clearNote(for: AuthorizationRowID.health)
+        } else if let errorText = health.lastAuthorizationErrorText {
+            recordNote(for: AuthorizationRowID.health, "健康授权失败：\(errorText)。其它功能照常。")
         } else {
             recordNote(for: AuthorizationRowID.health, "健康授权没能完成——当前安装方式可能不支持健康数据。其它功能照常。")
         }

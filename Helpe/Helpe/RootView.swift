@@ -229,11 +229,15 @@ private struct ManagedAppsSettings: View {
 
     private func makeData() -> TargetPickerViewData {
         let count = selection.applicationTokens.count
-        let isEmpty = selection.applicationTokens.isEmpty && selection.categoryTokens.isEmpty
+            + selection.categoryTokens.count
+            + selection.webDomainTokens.count
+        let isEmpty = selection.applicationTokens.isEmpty
+            && selection.categoryTokens.isEmpty
+            && selection.webDomainTokens.isEmpty
         return TargetPickerViewData(
             title: "要守住哪些 App？",
             body: "改完选择后点「完成设置」，门会按新选择重新挂上。",
-            selectionCountText: isEmpty ? "还没选择" : "已选 \(count) 个应用",
+            selectionCountText: isEmpty ? "还没选择" : "已选 \(count) 项",
             badges: [],
             isSelectionEmpty: isEmpty,
             pickButtonTitle: isEmpty ? "选择应用" : "重新选择"

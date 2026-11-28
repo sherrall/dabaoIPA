@@ -32,6 +32,8 @@ struct OnboardingHost: View {
     // MARK: 授权阶段状态
 
     @State private var busyRowID: String?
+    /// 授权页是否已自动发起过可选项授权（一次会话只自动弹一次，避免反复骚扰）
+    @State private var didAutoRequestOptional = false
 
     // MARK: 选目标阶段状态
 
@@ -122,6 +124,23 @@ struct OnboardingHost: View {
             onContinue: { step = .pickTargets },
             onRetry: {}
         )
+        // v1.0.2：进授权页**自动发起**健康与通知授权（用户点过屏幕时间后，
+        // 不该再要求他手动逐行点「稍后」旁边的按钮——对标其它屏幕时间 App
+        // 「打开就有授权过程」的体验）。屏幕时间保持手动：它是必需项，
+        // 弹窗前用户应该先读到那一行的解释。
+        // 复用 busyRowID 触发重绘：AuthorizationService 不是 Observable，
+        // 状态变化必须靠 @State 变化带动 body 重新读取。
+        .onAppear {
+            guard !didAutoRequestOptional else { return }
+            didAutoRequestOptional = true
+            busyRowID = AuthorizationRowID.health
+            Task {
+                await authorization.request(AuthorizationRowID.health)
+                busyRowID = AuthorizationRowID.notifications
+                await authorization.request(AuthorizationRowID.notifications)
+                busyRowID = nil
+            }
+        }
     }
 
     /// 真实授权状态 → 授权页 ViewData（每次渲染现组，状态源在 AuthorizationService）
@@ -227,11 +246,16 @@ struct OnboardingHost: View {
 
     private func makePickData() -> TargetPickerViewData {
         let count = selection.applicationTokens.count
-        let isEmpty = selection.applicationTokens.isEmpty && selection.categoryTokens.isEmpty
+            + selection.categoryTokens.count
+            + selection.webDomainTokens.count
+        let isEmpty = selection.applicationTokens.isEmpty
+            && selection.categoryTokens.isEmpty
+            && selection.webDomainTokens.isEmpty
         return TargetPickerViewData(
             title: "要守住哪些 App？",
             body: "选好的应用会进入「立约 + 正念门槛」的管辖。之后随时可以在设置里改。",
-            selectionCountText: isEmpty ? "还没选择" : "已选 \(count) 个应用",
+            // 种类与 App 都算「一项」——用户只勾了应用种类时之前显示 0 个（v1.0.2 修复）
+            selectionCountText: isEmpty ? "还没选择" : "已选 \(count) 项",
             badges: [],
             isSelectionEmpty: isEmpty,
             pickButtonTitle: isEmpty ? "选择应用" : "重新选择"
