@@ -37,7 +37,12 @@ struct RootView: View {
             if container.isOnboardingCompleted {
                 MainTabView()
             } else {
-                OnboardingPlaceholderView()
+                // 引导流程（含屏幕时间/健康授权发起）——不授权 App 就没有能力
+                OnboardingHost(
+                    authorization: container.authorization,
+                    selectionRepo: container.env.selectionRepo,
+                    onComplete: { container.completeOnboarding() }
+                )
             }
         }
     }
@@ -183,62 +188,6 @@ private struct SettingsTab: View {
     }
 }
 
-// MARK: - 引导占位（下一轮换成 OnboardingView 三页 + AuthorizationStepView + TargetPickerView）
-
-private struct OnboardingPlaceholderView: View {
-
-    @EnvironmentObject private var container: AppContainer
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: HelpeSpacing.s6) {
-            Spacer(minLength: HelpeSpacing.s10)
-
-            // 主视觉：一枚圆（母题「静水与呼吸的圆」）
-            ZStack {
-                Circle()
-                    .strokeBorder(HelpeColor.border, lineWidth: 1)
-                    .frame(width: 180, height: 180)
-                Circle()
-                    .fill(HelpeColor.accent.opacity(0.10))
-                    .frame(width: 120, height: 120)
-            }
-            .frame(maxWidth: .infinity, alignment: .center)
-            .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: HelpeSpacing.s3) {
-                OverlineText(text: "Helpe")
-                Text("你的时间不是免费的")
-                    .font(HelpeFont.title1)
-                    .foregroundColor(HelpeColor.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("刷 10 分钟，要先走 1000 步。额度只来自今天的身体与专注，不会凭空增加。")
-                    .font(HelpeFont.callout)
-                    .foregroundColor(HelpeColor.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: HelpeSpacing.s6)
-
-            VStack(spacing: HelpeSpacing.s3) {
-                PrimaryButton(title: "开始使用") {
-                    container.completeOnboarding()
-                }
-                TextButton(title: "先看看（跳过引导）") {
-                    container.completeOnboarding()
-                }
-                .frame(maxWidth: .infinity)
-            }
-
-            Text("完整引导与授权流程在下一轮实现；现在进入的是可运行的空壳。")
-                .font(HelpeFont.caption)
-                .foregroundColor(HelpeColor.textTertiary)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .multilineTextAlignment(.center)
-        }
-        .padding(.horizontal, HelpeSpacing.pageHorizontal)
-        .padding(.bottom, HelpeSpacing.s6)
-    }
-}
 
 // MARK: - Preview
 

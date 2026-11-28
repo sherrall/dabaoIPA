@@ -19,7 +19,9 @@ final class AppContainer: ObservableObject {
     let env: AppEnvironment
     /// 授权态（F1）。`scenePhase == .active` 时随 bootstrap 一起刷新——
     /// 用户去系统设置授权完切回来，这里不主动查，页面就永远停在旧状态。
-    let authorization = AuthorizationService()
+    /// ⚠️ 必须注入 health / notifications 真实实现：不传的话授权页的健康行
+    ///     会永远停在「设备不可用」，健康授权面板永远弹不出来。
+    let authorization: AuthorizationService
 
     /// 深链接（下一轮：helpe://gate 进入正念门槛）
     @Published var pendingDeepLink: URL?
@@ -35,6 +37,10 @@ final class AppContainer: ObservableObject {
     /// 生产装配走 `liveWithHealthKit()`（HealthKitService 只编进主 App，见 Helpe/Core/HealthKitService.swift）
     init(env: AppEnvironment = .liveWithHealthKit()) {
         self.env = env
+        self.authorization = AuthorizationService(
+            notifications: env.notifications,
+            health: env.health as? HealthAuthorizationProbing
+        )
         self.isOnboardingCompleted = env.runtime.snapshot().onboardingCompleted
     }
 
