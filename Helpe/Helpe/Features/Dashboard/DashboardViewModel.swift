@@ -61,7 +61,7 @@ final class DashboardViewModel: ObservableObject {
         // 进行中的约定 + 排定精度（降级必须可见，不允许静默吞错）
         if let active = state.activePact, state.phase == .running {
             let pact = (try? env.pactsRepo.pact(id: active.id)) ?? nil
-            let precision = pact?.precision ?? SchedulingPrecision.precise
+            let precision = pact?.precision ?? SchedulingPrecision.exactMinute
             degraded = precision.isDegraded
         }
 
