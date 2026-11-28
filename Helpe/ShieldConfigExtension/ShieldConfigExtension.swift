@@ -67,7 +67,10 @@ final class HelpeShieldConfigurationDataSource: ShieldConfigurationDataSource {
         return ShieldConfiguration(
             backgroundBlurStyle: .systemThinMaterial,
             backgroundColor: palette.background,
-            icon: ShieldConfiguration.Label(text: presentation.icon, color: palette.icon),
+            // 系统 API 的 icon 是 UIImage?（title/subtitle/按钮才是 Label）：
+            // copy.icon 写入时已过 ShieldIcon.sanitize 白名单，systemName 解析失败兜底默认图标
+            icon: UIImage(systemName: presentation.copy.icon)
+                ?? UIImage(systemName: ShieldTheme.iconSymbolName),
             title: ShieldConfiguration.Label(text: presentation.title, color: palette.title),
             subtitle: ShieldConfiguration.Label(text: presentation.subtitle, color: palette.subtitle),
             primaryButtonLabel: ShieldConfiguration.Label(
