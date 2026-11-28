@@ -29,6 +29,7 @@ enum HelpeActivityName {
     static func heartbeat(pactID: UUID, slot: Int) -> String { "helpe.heartbeat.\(pactID.uuidString).\(slot)" }
 
     static let heartbeatPrefix = "helpe.heartbeat."
+    static let usagePrefix = "helpe.usage."
     static let endPrefix = "helpe.pact.end."
 }
 
