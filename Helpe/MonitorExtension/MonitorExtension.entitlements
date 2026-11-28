@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  MonitorExtension entitlements：family-controls + app-groups（**必须**，架构 §6）。
+  HealthKit entitlement 扩展拿不到，也不该有。
+-->
+<plist version="1.0">
+<dict>
+    <key>com.apple.developer.family-controls</key>
+    <true/>
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>group.local.helpe.shared</string>
+    </array>
+</dict>
+</plist>

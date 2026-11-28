@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Helpe 主 App Info.plist
+  注意：GENERATE_INFOPLIST_FILE = NO，本文件是唯一真相源。
+-->
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>zh_CN</string>
+    <key>CFBundleDisplayName</key>
+    <string>Helpe</string>
+    <key>CFBundleExecutable</key>
+    <string>$(EXECUTABLE_NAME)</string>
+    <key>CFBundleIdentifier</key>
+    <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>$(PRODUCT_NAME)</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>$(MARKETING_VERSION)</string>
+    <key>CFBundleVersion</key>
+    <string>$(CURRENT_PROJECT_VERSION)</string>
+    <key>LSRequiresIPhoneOS</key>
+    <true/>
+
+    <!-- ═══════════ 启动与外观 ═══════════ -->
+    <key>UILaunchScreen</key>
+    <dict>
+        <key>UIColorName</key>
+        <string></string>
+    </dict>
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+    </array>
+    <key>UIUserInterfaceStyle</key>
+    <string>Automatic</string>
+    <key>UIApplicationSupportsIndirectInputEvents</key>
+    <true/>
+
+    <!-- ═══════════ 权限说明（架构 §6 / 规格 7.2）═══════════ -->
+    <key>NSFamilyControlsUsageDescription</key>
+    <string>Helpe 需要「屏幕使用时间」权限，用来帮你管理选定的应用：在你没有立约时把它们挡在门外。</string>
+    <key>NSHealthShareUsageDescription</key>
+    <string>读取步数、运动与正念分钟数，按你设置的规则兑换成时间额度。数据只保存在本机。</string>
+
+    <!-- ═══════════ URL Scheme（Shield 跳回 App）═══════════ -->
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleTypeRole</key>
+            <string>Editor</string>
+            <key>CFBundleURLName</key>
+            <string>local.helpe.app</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>helpe</string>
+            </array>
+        </dict>
+    </array>
+
+    <!-- ═══════════ 备份导出：让 outbox 可见于「文件」App ═══════════ -->
+    <key>UIFileSharingEnabled</key>
+    <true/>
+    <key>LSSupportsOpeningDocumentsInPlace</key>
+    <true/>
+
+    <!-- ═══════════ 其他 ═══════════ -->
+    <key>ITSAppUsesNonExemptEncryption</key>
+    <false/>
+    <key>UIRequiresFullScreen</key>
+    <true/>
+</dict>
+</plist>

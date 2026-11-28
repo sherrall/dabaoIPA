@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  ShieldConfigExtension entitlements：family-controls + app-groups。
+  Phase 0 V3 待验证：该扩展能否读到 App Group 文件。读不到则 Shield 文案降级为静态。
+-->
+<plist version="1.0">
+<dict>
+    <key>com.apple.developer.family-controls</key>
+    <true/>
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>group.local.helpe.shared</string>
+    </array>
+</dict>
+</plist>
