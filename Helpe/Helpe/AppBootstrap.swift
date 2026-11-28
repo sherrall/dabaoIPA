@@ -101,6 +101,20 @@ struct AppBootstrap {
             Log.shield.error("Bootstrap INV-3 失败：\(String(describing: error), privacy: .public)")
         }
 
+        // ④b noPact 常闭门：选了受管应用、当前无约定、盾不在位 → 挂门（幂等：
+        //     盾已在位或 phase 非 idle 时不动，INV-3 负责其余方向的一致性）。
+        //     这是「打开受管 App 毫无反应」的根因修复——之前没有任何链路把盾挂上去。
+        do {
+            let state = env.runtime.snapshot()
+            if !env.selectionRepo.isEmpty, state.phase == .idle, !state.shield.isActive {
+                try env.shieldOrchestrator.applyShield(reason: .noPact, pact: nil, detail: "bootstrap.noPact")
+                Log.shield.notice("noPact 门已挂上（受管应用非空、无进行中约定）")
+            }
+        } catch {
+            report.errors.append("noPact 门挂载失败：\(short(error))")
+            Log.shield.error("noPact 门挂载失败：\(String(describing: error), privacy: .public)")
+        }
+
         // ⑤ 消费门控意图（10 分钟过期）
         report.pendingGate = env.pacts.consumePendingGate()
 

@@ -162,7 +162,7 @@ final class BankViewModel: ObservableObject {
 
     private static func errorText(for error: Error) -> String {
         if case AppError.platform(.healthUnavailable) = error {
-            return "健康数据不可用，请到系统设置确认「健康」授权后再试。"
+            return "健康数据不可用（当前安装方式可能不支持 HealthKit）。今日基础额度已在日切发放，立约不受影响。"
         }
         if let appError = error as? AppError {
             return appError.userMessage

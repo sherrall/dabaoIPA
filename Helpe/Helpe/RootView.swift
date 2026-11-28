@@ -138,6 +138,7 @@ private struct ReviewTab: View {
 
 private struct SettingsTab: View {
 
+    @EnvironmentObject private var container: AppContainer
     @StateObject private var vm: SettingsViewModel
     @State private var route: SettingsRoute?
 
@@ -182,12 +183,62 @@ private struct SettingsTab: View {
             )
         case .aliases:
             AliasSettingsView(data: vm.aliasViewData())
+        case .manageApps:
+            ManagedAppsSettings(env: container.env, onSaved: { container.bootstrap() })
         default:
             EmptyStateView(systemImage: "gearshape", title: "尚未实现", message: "这一页在后续轮次接入。")
         }
     }
 }
 
+
+// MARK: - 管理的应用（设置子页：复用引导的目标选择器，保存后重跑 bootstrap 重挂门）
+
+private struct ManagedAppsSettings: View {
+
+    let env: AppEnvironment
+    /// 保存后回调（重跑 bootstrap：noPact 门按新选择重挂）
+    let onSaved: () -> Void
+
+    @State private var selection = FamilyActivitySelection()
+    @State private var isPicking = false
+
+    var body: some View {
+        TargetPickerView(
+            data: makeData(),
+            onPickTapped: { isPicking = true },
+            onGoAuthorize: {},
+            onNext: { onSaved() },
+            onRetry: {}
+        )
+        .sheet(isPresented: $isPicking) {
+            FamilyActivityPickerSheet(
+                selection: $selection,
+                onComplete: { picked in
+                    selection = picked
+                    try? env.selectionRepo.save(picked)
+                },
+                onCancel: {}
+            )
+        }
+        .onAppear {
+            selection = (try? env.selectionRepo.load()) ?? FamilyActivitySelection()
+        }
+    }
+
+    private func makeData() -> TargetPickerViewData {
+        let count = selection.applicationTokens.count
+        let isEmpty = selection.applicationTokens.isEmpty && selection.categoryTokens.isEmpty
+        return TargetPickerViewData(
+            title: "要守住哪些 App？",
+            body: "改完选择后点「完成设置」，门会按新选择重新挂上。",
+            selectionCountText: isEmpty ? "还没选择" : "已选 \(count) 个应用",
+            badges: [],
+            isSelectionEmpty: isEmpty,
+            pickButtonTitle: isEmpty ? "选择应用" : "重新选择"
+        )
+    }
+}
 
 // MARK: - Preview
 

@@ -188,7 +188,13 @@ final class AuthorizationService: AuthorizationServicing {
         // 真正的弹窗在 `HealthKitService` 里（它持有 HKHealthStore）。
         // 它自己吞掉错误：拒绝不是一个需要向上冒泡的事件。
         await health.requestHealthAuthorization()
-        clearNote(for: AuthorizationRowID.health)
+        // 请求后以状态为准：弹窗没弹出来（伪签名环境 HealthKit entitlement
+        // 可能不生效）也要给用户一句真话，而不是让行永远停在「稍后」。
+        if await health.healthAuthorizationDisplayState() == .granted {
+            clearNote(for: AuthorizationRowID.health)
+        } else {
+            recordNote(for: AuthorizationRowID.health, "健康授权没能完成——当前安装方式可能不支持健康数据。其它功能照常。")
+        }
     }
 
     private func requestNotificationAuthorization() async {
