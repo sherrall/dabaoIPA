@@ -92,10 +92,19 @@ enum HealthMetric: CaseIterable {
     case appleExerciseTime
     case mindfulSession
 
-    var quantityTypeIdentifier: HKQuantityTypeIdentifier {
+    /// 数量型标识（mindfulSession 是**类别型**，返回 nil —— 二者查询 API 不同）
+    var quantityTypeIdentifier: HKQuantityTypeIdentifier? {
         switch self {
         case .stepCount: return .stepCount
         case .appleExerciseTime: return .appleExerciseTime
+        case .mindfulSession: return nil
+        }
+    }
+
+    /// 类别型标识（正念）；其余指标返回 nil
+    var categoryTypeIdentifier: HKCategoryTypeIdentifier? {
+        switch self {
+        case .stepCount, .appleExerciseTime: return nil
         case .mindfulSession: return .mindfulSession
         }
     }
@@ -144,7 +153,12 @@ final class HealthKitService: HealthDataProviding, HealthAuthorizationProbing {
         self.clock = clock
         var types = Set<HKObjectType>()
         for metric in HealthMetric.allCases {
-            if let type = HKObjectType.quantityType(forIdentifier: metric.quantityTypeIdentifier) {
+            if let qid = metric.quantityTypeIdentifier,
+               let type = HKObjectType.quantityType(forIdentifier: qid) {
+                types.insert(type)
+            }
+            if let cid = metric.categoryTypeIdentifier,
+               let type = HKObjectType.categoryType(forIdentifier: cid) {
                 types.insert(type)
             }
         }
@@ -284,19 +298,54 @@ final class HealthKitService: HealthDataProviding, HealthAuthorizationProbing {
     /// 这里的闭包不捕获任何非 Sendable 类型：只带 `Date` / `String` / `HKUnit`。
     private static func sum(_ metric: HealthMetric, on date: Date, clock: ClockProviding) async throws -> Double? {
         let bounds = dayBounds(containing: date, clock: clock)
-        let identifier = metric.quantityTypeIdentifier.rawValue
+        let quantityID = metric.quantityTypeIdentifier
+        let categoryID = metric.categoryTypeIdentifier
         let unit = metric.unit
 
         return try await Task.detached(priority: .utility) { () -> Double? in
             // 在后台线程里重建类型对象：`HKQuantityType` 不是 Sendable，
             // 传进 detached 闭包这件事本身就该避免（哪怕 minimal 并发检查不会报错）
-            guard let type = HKObjectType.quantityType(
-                forIdentifier: HKQuantityTypeIdentifier(rawValue: identifier)
-            ) else {
+            if let cid = categoryID {
+                // 类别型（正念）：没有"数值"可累计，分钟数 = 样本时长之和
+                guard let type = HKObjectType.categoryType(forIdentifier: cid) else { return nil }
+                return try await runCategoryMinutes(type: type, start: bounds.start, end: bounds.end)
+            }
+            guard let qid = quantityID,
+                  let type = HKObjectType.quantityType(
+                      forIdentifier: HKQuantityTypeIdentifier(rawValue: qid.rawValue)
+                  ) else {
                 return nil
             }
             return try await runStatisticsSum(type: type, unit: unit, start: bounds.start, end: bounds.end)
         }.value
+    }
+
+    /// 类别型（正念）当天累计分钟：HKSampleQuery 逐样本累加时长。
+    private static func runCategoryMinutes(
+        type: HKCategoryType,
+        start: Date,
+        end: Date
+    ) async throws -> Double? {
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: [.strictStartDate])
+        let store = HKHealthStore()
+
+        return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Double?, Error>) in
+            let query = HKSampleQuery(
+                sampleType: type,
+                predicate: predicate,
+                limit: HKObjectQueryNoLimit,
+                sortDescriptors: nil
+            ) { _, samples, error in
+                if let error = error {
+                    continuation.resume(throwing: error)
+                    return
+                }
+                let total = (samples ?? []).reduce(0.0) { $0 + $1.endDate.timeIntervalSince($1.startDate) }
+                // 无样本 → nil（与数量型路径语义一致）；有样本 → 分钟
+                continuation.resume(returning: samples?.isEmpty == false ? total / 60.0 : nil)
+            }
+            store.execute(query)
+        }
     }
 
     private static func runStatisticsSum(

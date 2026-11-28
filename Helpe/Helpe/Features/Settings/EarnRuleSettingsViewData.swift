@@ -179,8 +179,8 @@ extension EarnRuleSettingsViewData {
     )
 
     static let previewEmpty = EarnRuleSettingsViewData(
-        isEmpty: true,
-        todaySummaryText: "今天还没有任何兑换记录"
+        todaySummaryText: "今天还没有任何兑换记录",
+        isEmpty: true
     )
 
     static let previewError: EarnRuleSettingsViewData = {

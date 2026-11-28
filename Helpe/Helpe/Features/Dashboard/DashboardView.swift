@@ -68,7 +68,7 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: HelpeSpacing.s6) {
                 header
                 balanceHero
-                if vm.vm.snapshot.schedulingDegraded {
+                if vm.snapshot.schedulingDegraded {
                     SeverityBanner(
                         level: .warning,
                         title: "到期回收可能延迟",

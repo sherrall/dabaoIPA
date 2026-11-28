@@ -191,8 +191,8 @@ extension AliasSettingsViewData {
                 id: "token.9",
                 monogram: "?",
                 placeholder: "应用 4",
-                isUnknown: true,
-                expiredNote: "这条记录对应不上任何应用，可以清理。"
+                expiredNote: "这条记录对应不上任何应用，可以清理。",
+                isUnknown: true
             )
         ],
         showsEditTargets: true

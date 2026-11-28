@@ -45,11 +45,12 @@ final class AppContainer: ObservableObject {
         // 文件 IO 只在启动/回前台各一次，量级 < 50 KB，直接在主线程跑以保证顺序确定；
         // TODO(下一轮)：若启动耗时超过 50 ms，改为 detached 任务 + 主线程回投。
         let report = AppBootstrap(env: env).run()
-        authorization.refresh()
         pendingGate = report.pendingGate
         lastBootstrapErrors = report.errors
         lastReconciliation = report.reconciliation
         refreshFromDisk()
+        // 授权查询是 async（HealthKit 往返），不阻塞 bootstrap 的同步路径
+        Task { await authorization.refresh() }
         Log.app.notice("Bootstrap 完成（errors=\(report.errors.count, privacy: .public)）")
     }
 
