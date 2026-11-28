@@ -269,24 +269,25 @@ final class HealthKitService: HealthDataProviding, HealthAuthorizationProbing {
     }
 
     /// HKError → 一句人话 + 保留错误码（诊断伪签名环境问题必需）。
+    /// ⚠️ 不在编译期匹配 `HKError.Code` 的 case 名：同一枚举在不同 SDK 上的
+    /// Swift case 命名不一致（v1.0.2 CI 实测报错），改为运行时打印 case 名再匹配。
     private static func describeAuthorizationError(_ error: Error) -> String {
         let nsError = error as NSError
-        guard nsError.domain == HKError.errorDomain,
-              let code = HKError.Code(rawValue: nsError.code) else {
+        guard nsError.domain == HKError.errorDomain else {
             return "系统错误（\(nsError.domain) \(nsError.code)）"
         }
-        switch code {
-        case .missingEntitlement:
+        let caseName = HKError.Code(rawValue: nsError.code)
+            .map { String(describing: $0).lowercased() } ?? ""
+        if caseName.contains("missingentitlement") {
             return "缺少 HealthKit 权限声明（missingEntitlement）——当前安装方式不支持"
-        case .authorizationDenied:
-            return "授权被拒绝（authorizationDenied）"
-        case .healthDataUnavailable:
-            return "健康数据在此设备不可用"
-        case .healthDataNoLongerAvailable:
-            return "健康数据已不再可用"
-        default:
-            return "健康框架错误（code \(nsError.code)）"
         }
+        if caseName.contains("authorizationdenied") {
+            return "授权被拒绝（authorizationDenied）"
+        }
+        if caseName.contains("unavailable") {
+            return "健康数据在此设备不可用"
+        }
+        return "健康框架错误（code \(nsError.code)）"
     }
 
     // MARK: 聚合（唯一读入口，带 15 s 缓存）
